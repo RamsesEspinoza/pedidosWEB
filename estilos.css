@@ -1,0 +1,98 @@
+/* Estilos generales para toda la página */
+body {
+    font-family: Arial, sans-serif; /* Cambia el tipo de letra */
+    background-color: #f4f4f4;    /* Un color de fondo gris claro */
+    color: #333;                   /* Color de texto principal (gris oscuro) */
+    line-height: 1.6;               /* Espacio entre líneas de texto */
+    margin: 20px;                   /* Añade un margen alrededor del cuerpo */
+}
+
+/* Estilos para el encabezado principal */
+h1 {
+    color: #0056b3; /* Un color azul para el título */
+}
+
+/* Estilos para los párrafos */
+p {
+    font-size: 16px; /* Tamaño de la letra del párrafo */
+}
+/* ...existing code... */
+
+.container {
+    max-width: 600px;
+    margin: 40px auto;
+    background: #fff;
+    padding: 32px 24px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    text-align: center;
+}
+
+h1 {
+    margin-bottom: 12px;
+    font-size: 2.2em;
+    letter-spacing: 1px;
+}
+
+p {
+    margin-top: 0;
+    color: #555;
+    font-size: 1.1em;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+    .container {
+        padding: 18px 8px;
+    }
+    h1 {
+        font-size: 1.5em;
+    }
+}
+
+/* ...existing code... */
+
+form {
+    margin-top: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.form-group {
+    margin-bottom: 18px;
+    width: 100%;
+    max-width: 350px;
+    text-align: left;
+}
+
+label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    color: #333;
+}
+
+input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    font-size: 1em;
+    box-sizing: border-box;
+}
+
+button[type="submit"] {
+    padding: 10px 28px;
+    background: #1976d2;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 1em;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button[type="submit"]:hover {
+    background: #125ea2;
+}

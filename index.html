@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="estilos.css">
+    <title>Document</title>
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .prenda-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .prenda-group input {
+            flex: 1 1 0;
+            min-width: 80px;
+        }
+        .remove-btn {
+            background: #e53935;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 0 10px;
+            cursor: pointer;
+            font-size: 1em;
+            height: 36px;
+            align-self: center;
+        }
+        .remove-btn:hover {
+            background: #b71c1c;
+        }
+        .add-btn {
+            margin-bottom: 15px;
+            background: #43a047;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 6px 16px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+        .add-btn:hover {
+            background: #2e7031;
+        }
+        .prendas-label {
+            font-weight: 500;
+            margin-bottom: 6px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PedidosWEB</h1>
+        <p>Bienvenido al sistema de gestión de pedidos en línea. Aquí podrás administrar y consultar tus pedidos de manera sencilla y eficiente.</p>
+        <form id="pedidoForm">
+            <div class="form-group">
+                <label for="nombre">Nombre:</label>
+                <input type="text" id="nombre" name="nombre" required>
+            </div>
+            <div class="form-group" id="prendasContainer">
+                <span class="prendas-label">Prendas:</span>
+                <div class="prenda-group">
+                    <input type="text" name="prenda[]" placeholder="Prenda" required>
+                    <input type="number" name="precio[]" placeholder="Precio" min="0" step="0.01" required>
+                    <input type="number" name="descuento[]" placeholder="% Desc." min="0" max="100" step="1" required>
+                    <button type="button" class="remove-btn" onclick="removePrenda(this)" style="display:none;">✕</button>
+                </div>
+            </div>
+            <button type="button" class="add-btn" onclick="addPrenda()">Agregar otra prenda</button>
+            <button type="submit">Enviar</button>
+        </form>
+        <script>
+            function addPrenda() {
+                const container = document.getElementById('prendasContainer');
+                const div = document.createElement('div');
+                div.className = 'prenda-group';
+                div.innerHTML = `
+                    <input type="text" name="prenda[]" placeholder="Prenda" required>
+                    <input type="number" name="precio[]" placeholder="Precio" min="0" step="0.01" required>
+                    <input type="number" name="descuento[]" placeholder="% Desc." min="0" max="100" step="1" required>
+                    <button type="button" class="remove-btn" onclick="removePrenda(this)">✕</button>
+                `;
+                container.appendChild(div);
+                updateRemoveButtons();
+            }
+
+            function removePrenda(btn) {
+                btn.parentElement.remove();
+                updateRemoveButtons();
+            }
+
+            function updateRemoveButtons() {
+                const prendas = document.querySelectorAll('.prenda-group');
+                prendas.forEach((div, idx) => {
+                    const btn = div.querySelector('.remove-btn');
+                    btn.style.display = prendas.length > 1 ? 'inline-block' : 'none';
+                });
+            }
+
+            document.getElementById('pedidoForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const nombre = document.getElementById('nombre').value.trim();
+                const prendaInputs = document.getElementsByName('prenda[]');
+                const precioInputs = document.getElementsByName('precio[]');
+                const descuentoInputs = document.getElementsByName('descuento[]');
+                let prendas = [];
+                let total = 0;
+                for (let i = 0; i < prendaInputs.length; i++) {
+                    const prenda = prendaInputs[i].value.trim();
+                    const precio = precioInputs[i].value.trim();
+                    const descuento = descuentoInputs[i].value.trim();
+                    if (!prenda || !precio || !descuento) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Campos incompletos',
+                            text: 'Por favor, llena todos los campos de cada prenda.'
+                        });
+                        return;
+                    }
+                    const precioNum = parseFloat(precio);
+                    const descuentoNum = parseInt(descuento, 10);
+                    const precioFinal = (precioNum * (1 - descuentoNum / 100));
+                    prendas.push({
+                        prenda,
+                        precio: precioNum.toFixed(2),
+                        descuento: descuentoNum,
+                        precioFinal: precioFinal.toFixed(2)
+                    });
+                    total += precioFinal;
+                }
+                if (!nombre) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Campos incompletos',
+                        text: 'Por favor, ingresa tu nombre.'
+                    });
+                    return;
+                }
+                // Construir mensaje para WhatsApp
+                let mensaje = `Hola, mi nombre es ${nombre} y quiero pedir las siguientes prendas:%0A`;
+                prendas.forEach((item, idx) => {
+                    mensaje += `• ${item.prenda} - $${item.precio} (${item.descuento}% desc.) = $${item.precioFinal}%0A`;
+                });
+                mensaje += `%0ATotal del pedido: $${total.toFixed(2)}`;
+                const telefono = '5637315442';
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Pedido listo!',
+                    text: 'Se abrirá WhatsApp para enviar tu pedido.',
+                    confirmButtonText: 'Continuar'
+                }).then(() => {
+                    window.open(`https://wa.me/${telefono}?text=${mensaje}`, '_blank');
+                    document.getElementById('pedidoForm').reset();
+                    // Dejar solo un campo de prenda
+                    const container = document.getElementById('prendasContainer');
+                    container.innerHTML = `
+                        <span class="prendas-label">Prendas:</span>
+                        <div class="prenda-group">
+                            <input type="text" name="prenda[]" placeholder="Prenda" required>
+                            <input type="number" name="precio[]" placeholder="Precio" min="0" step="0.01" required>
+                            <input type="number" name="descuento[]" placeholder="% Desc." min="0" max="100" step="1" required>
+                            <button type="button" class="remove-btn" onclick="removePrenda(this)" style="display:none;">✕</button>
+                        </div>
+                    `;
+                    updateRemoveButtons();
+                });
+            });
+
+            // Inicializar botones de remover
+            updateRemoveButtons();
+        </script>
+    </div>
+</body>
+</html>

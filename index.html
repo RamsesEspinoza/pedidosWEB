@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="estilos.css">
-    <title>Document</title>
+    <title>Pedidos ILUSIÓN</title>
     <!-- SweetAlert2 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
@@ -50,12 +50,71 @@
             margin-bottom: 6px;
             display: block;
         }
+        /* Vista previa */
+        .preview-container {
+            margin-top: 20px;
+            text-align: left;
+            border-top: 1px solid #eee;
+            padding-top: 18px;
+        }
+        .preview-list {
+            width: 100%;
+            max-width: 520px;
+            margin: 0 auto 10px auto;
+            text-align: left;
+        }
+        .preview-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: #fafafa;
+            margin-bottom: 8px;
+        }
+        .preview-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 12px;
+        }
+        .btn-secondary {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 1px solid #bbb;
+            background: #fff;
+            cursor: pointer;
+        }
+        .btn-primary {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: none;
+            background: #1976d2;
+            color: #fff;
+            cursor: pointer;
+        }
+        .preview-table {
+            width: 100%;
+            max-width: 520px;
+            margin: 8px auto 0 auto;
+            border-collapse: collapse;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        .preview-table th, .preview-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            font-size: 0.98em;
+        }
+        .preview-table thead th {
+            background: #f7f7f7;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>PedidosWEB</h1>
-        <p>Bienvenido al sistema de gestión de pedidos en línea. Aquí podrás administrar y consultar tus pedidos de manera sencilla y eficiente.</p>
+    <h1>Pedidos ILUSIÓN</h1>
+        <p>Bienvenido al sistema de gestión de pedidos en línea. Ingresa tu nombre y las prendas de tu pedido.</p>
         <form id="pedidoForm">
             <div class="form-group">
                 <label for="nombre">Nombre:</label>
@@ -66,14 +125,25 @@
                 <div class="prenda-group">
                     <input type="text" name="prenda[]" placeholder="Prenda" required>
                     <input type="number" name="precio[]" placeholder="Precio" min="0" step="0.01" required>
-                    <input type="number" name="descuento[]" placeholder="% Desc." min="0" max="100" step="1" required>
                     <button type="button" class="remove-btn" onclick="removePrenda(this)" style="display:none;">✕</button>
                 </div>
             </div>
             <button type="button" class="add-btn" onclick="addPrenda()">Agregar otra prenda</button>
             <button type="submit">Enviar</button>
         </form>
+            <!-- Vista previa (oculta hasta que se genere) -->
+            <div id="previewContainer" class="preview-container" style="display:none;">
+                <h2>Vista previa del pedido</h2>
+                <div id="previewList" class="preview-list"></div>
+                <p id="previewTotal" style="font-weight:600; text-align:center;"></p>
+                <div class="preview-actions">
+                    <button type="button" class="btn-secondary" onclick="editPreview()">Editar</button>
+                    <button type="button" class="btn-primary" onclick="sendWhatsAppFromPreview()">Enviar a WhatsApp</button>
+                </div>
+            </div>
         <script>
+                // Guarda temporalmente la última vista previa para enviar o editar
+                let lastPreview = null;
             function addPrenda() {
                 const container = document.getElementById('prendasContainer');
                 const div = document.createElement('div');
@@ -81,7 +151,6 @@
                 div.innerHTML = `
                     <input type="text" name="prenda[]" placeholder="Prenda" required>
                     <input type="number" name="precio[]" placeholder="Precio" min="0" step="0.01" required>
-                    <input type="number" name="descuento[]" placeholder="% Desc." min="0" max="100" step="1" required>
                     <button type="button" class="remove-btn" onclick="removePrenda(this)">✕</button>
                 `;
                 container.appendChild(div);
@@ -106,14 +175,13 @@
                 const nombre = document.getElementById('nombre').value.trim();
                 const prendaInputs = document.getElementsByName('prenda[]');
                 const precioInputs = document.getElementsByName('precio[]');
-                const descuentoInputs = document.getElementsByName('descuento[]');
                 let prendas = [];
                 let total = 0;
                 for (let i = 0; i < prendaInputs.length; i++) {
                     const prenda = prendaInputs[i].value.trim();
                     const precio = precioInputs[i].value.trim();
-                    const descuento = descuentoInputs[i].value.trim();
-                    if (!prenda || !precio || !descuento) {
+                    // descuento fijo del 15% por prenda
+                    if (!prenda || !precio) {
                         Swal.fire({
                             icon: 'error',
                             title: 'Campos incompletos',
@@ -122,7 +190,7 @@
                         return;
                     }
                     const precioNum = parseFloat(precio);
-                    const descuentoNum = parseInt(descuento, 10);
+                    const descuentoNum = 15;
                     const precioFinal = (precioNum * (1 - descuentoNum / 100));
                     prendas.push({
                         prenda,
@@ -140,35 +208,96 @@
                     });
                     return;
                 }
-                // Construir mensaje para WhatsApp
-                let mensaje = `Hola, mi nombre es ${nombre} y quiero pedir las siguientes prendas:%0A`;
-                prendas.forEach((item, idx) => {
-                    mensaje += `• ${item.prenda} - $${item.precio} (${item.descuento}% desc.) = $${item.precioFinal}%0A`;
+                // Construir vista previa (mostrar en la página antes de enviar)
+                lastPreview = { nombre, prendas, total };
+                showPreview(nombre, prendas, total);
+            });
+
+            function showPreview(nombre, prendas, total) {
+                const previewContainer = document.getElementById('previewContainer');
+                const previewList = document.getElementById('previewList');
+                const previewTotal = document.getElementById('previewTotal');
+                // Limpiar contenido previo
+                previewList.innerHTML = '';
+                // Mostrar nombre del cliente encima de la tabla
+                const titulo = document.createElement('div');
+                titulo.style.marginBottom = '8px';
+                titulo.textContent = `Pedido de: ${nombre}`;
+                titulo.style.fontWeight = '600';
+                titulo.style.textAlign = 'center';
+                previewList.appendChild(titulo);
+                // Construir tabla con columnas: Prenda / Precio / %Desc / Precio final
+                const table = document.createElement('table');
+                table.className = 'preview-table';
+                table.innerHTML = `
+                    <thead>
+                        <tr>
+                            <th>Prenda</th>
+                            <th>Precio</th>
+                            <th>% Desc.</th>
+                            <th>Precio final</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                `;
+                const tbody = table.querySelector('tbody');
+                prendas.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${item.prenda}</td><td>$${item.precio}</td><td>${item.descuento}%</td><td>$${item.precioFinal}</td>`;
+                    tbody.appendChild(tr);
                 });
-                mensaje += `%0ATotal del pedido: $${total.toFixed(2)}`;
+                previewList.appendChild(table);
+                previewTotal.textContent = `Total: $${total.toFixed(2)}`;
+                // Mostrar preview y ocultar formulario
+                previewContainer.style.display = 'block';
+                document.getElementById('pedidoForm').style.display = 'none';
+                // Scroll a preview
+                previewContainer.scrollIntoView({ behavior: 'smooth' });
+            }
+
+            function editPreview() {
+                // Ocultar preview y mostrar el formulario para editar
+                document.getElementById('previewContainer').style.display = 'none';
+                document.getElementById('pedidoForm').style.display = 'flex';
+                // Scroll al formulario
+                document.getElementById('pedidoForm').scrollIntoView({ behavior: 'smooth' });
+            }
+
+            function sendWhatsAppFromPreview() {
+                if (!lastPreview) return;
+                const { nombre, prendas, total } = lastPreview;
+                let mensaje = `Hola, mi nombre es ${nombre} y quiero pedir las siguientes prendas:\n`;
+                prendas.forEach((item) => {
+                    mensaje += `• ${item.prenda} - $${item.precio} (${item.descuento}% desc.) = $${item.precioFinal}\n`;
+                });
+                mensaje += `\nTotal del pedido: $${total.toFixed(2)}`;
                 const telefono = '5637315442';
+                const textoEncoded = encodeURIComponent(mensaje);
+                // Mostrar confirmación y abrir WhatsApp
                 Swal.fire({
                     icon: 'success',
-                    title: '¡Pedido listo!',
+                    title: 'Enviando pedido',
                     text: 'Se abrirá WhatsApp para enviar tu pedido.',
                     confirmButtonText: 'Continuar'
                 }).then(() => {
-                    window.open(`https://wa.me/${telefono}?text=${mensaje}`, '_blank');
+                    window.open(`https://wa.me/${telefono}?text=${textoEncoded}`, '_blank');
+                    // Resetear formulario y ocultar preview
                     document.getElementById('pedidoForm').reset();
-                    // Dejar solo un campo de prenda
                     const container = document.getElementById('prendasContainer');
                     container.innerHTML = `
                         <span class="prendas-label">Prendas:</span>
                         <div class="prenda-group">
                             <input type="text" name="prenda[]" placeholder="Prenda" required>
                             <input type="number" name="precio[]" placeholder="Precio" min="0" step="0.01" required>
-                            <input type="number" name="descuento[]" placeholder="% Desc." min="0" max="100" step="1" required>
                             <button type="button" class="remove-btn" onclick="removePrenda(this)" style="display:none;">✕</button>
                         </div>
                     `;
                     updateRemoveButtons();
+                    document.getElementById('previewContainer').style.display = 'none';
+                    document.getElementById('pedidoForm').style.display = 'flex';
+                    lastPreview = null;
                 });
-            });
+            }
 
             // Inicializar botones de remover
             updateRemoveButtons();
